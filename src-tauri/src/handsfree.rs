@@ -1,6 +1,6 @@
 //! Hands-free dictation: listen all the time, start recording when speech
 //! starts or the microphone is unmuted, and send when the user presses the
-//! microphone's own mute button.
+//! microphone's own mute button or, optionally, goes quiet.
 //!
 //! A hardware-muted microphone delivers exact zeros or faint dither far below
 //! any room's noise, which is how a mute press is seen (see `MUTED_PEAK`). The
@@ -37,12 +37,17 @@ const SOURCE: &str = "handsfree";
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Config {
     enabled: bool,
+    silence: Option<Duration>,
 }
 
 impl Config {
     fn from_settings(settings: &AppSettings) -> Self {
+        let (min, max) = crate::settings::HANDSFREE_SILENCE_SECS.into_inner();
         Self {
             enabled: settings.handsfree_enabled,
+            silence: settings.handsfree_silence_enabled.then(|| {
+                Duration::from_secs(settings.handsfree_silence_secs.clamp(min, max) as u64)
+            }),
         }
     }
 }
@@ -102,6 +107,7 @@ enum Phase {
     },
     Recording {
         started: Instant,
+        last_voice: Instant,
     },
 }
 
@@ -146,9 +152,6 @@ impl Listener {
         recording: bool,
         now: Instant,
     ) -> Decision {
-        if !config.enabled {
-            return Decision::None;
-        }
         let edges = activity
             .map(|a| self.mute.feed(a.muted, now))
             .unwrap_or_default();
@@ -158,7 +161,10 @@ impl Listener {
             Phase::Idle => {
                 if recording {
                     // Started by the shortcut: hands-free still ends it.
-                    self.phase = Phase::Recording { started: now };
+                    self.phase = Phase::Recording {
+                        started: now,
+                        last_voice: now,
+                    };
                     return Decision::None;
                 }
                 if self.cooling_down(now) {
@@ -172,22 +178,44 @@ impl Listener {
             }
             Phase::Starting { at } => {
                 if recording {
-                    self.phase = Phase::Recording { started: now };
+                    self.phase = Phase::Recording {
+                        started: now,
+                        last_voice: now,
+                    };
                 } else if now.duration_since(at) > START_TIMEOUT {
                     self.phase = Phase::Idle;
                     self.last_send = Some(now);
                 }
                 Decision::None
             }
-            Phase::Recording { started } => {
+            Phase::Recording {
+                started,
+                mut last_voice,
+            } => {
                 if !recording {
                     // Stopped some other way (shortcut, cancel).
                     self.phase = Phase::Idle;
                     self.last_send = Some(now);
                     return Decision::None;
                 }
-                if edges.muted && now.duration_since(started) >= MIN_RECORDING {
-                    debug!("Hands-free send (mute button)");
+                // A muted microphone is a pause: it doesn't count as quiet.
+                if speech || self.mute.is_muted() {
+                    last_voice = now;
+                }
+                self.phase = Phase::Recording {
+                    started,
+                    last_voice,
+                };
+
+                let by_mute = edges.muted && now.duration_since(started) >= MIN_RECORDING;
+                let by_silence = config
+                    .silence
+                    .is_some_and(|quiet| now.duration_since(last_voice) >= quiet);
+                if by_mute || by_silence {
+                    debug!(
+                        "Hands-free send ({})",
+                        if by_mute { "mute button" } else { "silence" }
+                    );
                     self.phase = Phase::Idle;
                     self.last_send = Some(now);
                     return Decision::Send;
@@ -329,7 +357,12 @@ pub fn start(app: &AppHandle) {
 mod tests {
     use super::*;
 
-    const CONFIG: Config = Config { enabled: true };
+    fn config(silence_secs: Option<u64>) -> Config {
+        Config {
+            enabled: true,
+            silence: silence_secs.map(Duration::from_secs),
+        }
+    }
 
     fn voice(speech: bool) -> Option<MicActivity> {
         Some(MicActivity {
@@ -352,82 +385,87 @@ mod tests {
     }
 
     /// A listener that has started and is recording at `t0`.
-    fn recording(t0: Instant) -> Listener {
+    fn recording(config: &Config, t0: Instant) -> Listener {
         let mut l = Listener::new();
-        assert_eq!(l.step(&CONFIG, voice(true), false, t0), Decision::Start);
-        assert_eq!(l.step(&CONFIG, voice(true), true, t0), Decision::None);
+        assert_eq!(l.step(config, voice(true), false, t0), Decision::Start);
+        assert_eq!(l.step(config, voice(true), true, t0), Decision::None);
         l
     }
 
     #[test]
-    fn speech_starts_and_mute_sends() {
+    fn speech_starts_and_silence_sends() {
+        let c = config(Some(3));
         let t0 = Instant::now();
-        let mut l = recording(t0);
-        assert_eq!(
-            l.step(&CONFIG, voice(false), true, ms(t0, 9000)),
-            Decision::None
-        );
-        assert_eq!(l.step(&CONFIG, zeros(), true, ms(t0, 9100)), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), true, ms(t0, 9200)), Decision::Send);
+        let mut l = recording(&c, t0);
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 2900)), Decision::None);
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 3000)), Decision::Send);
     }
 
     #[test]
-    fn silence_alone_never_sends() {
+    fn speech_resets_the_silence_timer() {
+        let c = config(Some(3));
         let t0 = Instant::now();
-        let mut l = recording(t0);
-        assert_eq!(
-            l.step(&CONFIG, voice(false), true, ms(t0, 60_000)),
-            Decision::None
-        );
+        let mut l = recording(&c, t0);
+        assert_eq!(l.step(&c, voice(true), true, ms(t0, 2500)), Decision::None);
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 5000)), Decision::None);
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 5500)), Decision::Send);
     }
 
     #[test]
-    fn unmute_starts() {
+    fn mute_sends_before_the_silence_timer_runs_out() {
+        let c = config(Some(30));
         let t0 = Instant::now();
-        let mut l = Listener::new();
-        assert_eq!(l.step(&CONFIG, voice(false), false, t0), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), false, ms(t0, 100)), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), false, ms(t0, 300)), Decision::None);
-        assert_eq!(
-            l.step(&CONFIG, voice(false), false, ms(t0, 5000)),
-            Decision::Start
-        );
+        let mut l = recording(&c, t0);
+        assert_eq!(l.step(&c, zeros(), true, ms(t0, 2000)), Decision::None);
+        assert_eq!(l.step(&c, zeros(), true, ms(t0, 2100)), Decision::Send);
     }
 
     #[test]
     fn a_new_stream_starting_silent_is_not_an_unmute() {
+        let c = config(None);
         let t0 = Instant::now();
         let mut l = Listener::new();
-        assert_eq!(l.step(&CONFIG, zeros(), false, t0), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), false, ms(t0, 500)), Decision::None);
+        assert_eq!(l.step(&c, zeros(), false, t0), Decision::None);
+        assert_eq!(l.step(&c, zeros(), false, ms(t0, 500)), Decision::None);
+        assert_eq!(l.step(&c, voice(false), false, ms(t0, 600)), Decision::None);
+    }
+
+    #[test]
+    fn toggle_unmute_starts_and_mute_sends() {
+        let c = config(None);
+        let t0 = Instant::now();
+        let mut l = Listener::new();
+        assert_eq!(l.step(&c, voice(false), false, t0), Decision::None);
+        assert_eq!(l.step(&c, zeros(), false, ms(t0, 100)), Decision::None);
+        assert_eq!(l.step(&c, zeros(), false, ms(t0, 300)), Decision::None);
         assert_eq!(
-            l.step(&CONFIG, voice(false), false, ms(t0, 600)),
-            Decision::None
+            l.step(&c, voice(false), false, ms(t0, 5000)),
+            Decision::Start
         );
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 5100)), Decision::None);
+        assert_eq!(l.step(&c, zeros(), true, ms(t0, 9000)), Decision::None);
+        assert_eq!(l.step(&c, zeros(), true, ms(t0, 9100)), Decision::Send);
     }
 
     #[test]
     fn no_new_start_right_after_a_send() {
+        let c = config(Some(3));
         let t0 = Instant::now();
-        let mut l = recording(t0);
-        assert_eq!(l.step(&CONFIG, zeros(), true, ms(t0, 3000)), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), true, ms(t0, 3200)), Decision::Send);
+        let mut l = recording(&c, t0);
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 3000)), Decision::Send);
+        assert_eq!(l.step(&c, voice(true), false, ms(t0, 3500)), Decision::None);
         assert_eq!(
-            l.step(&CONFIG, voice(true), false, ms(t0, 3700)),
-            Decision::None
-        );
-        assert_eq!(
-            l.step(&CONFIG, voice(true), false, ms(t0, 4800)),
+            l.step(&c, voice(true), false, ms(t0, 4600)),
             Decision::Start
         );
     }
 
     #[test]
-    fn a_shortcut_recording_is_ended_by_mute_too() {
+    fn a_shortcut_recording_is_ended_by_silence_too() {
+        let c = config(Some(3));
         let t0 = Instant::now();
         let mut l = Listener::new();
-        assert_eq!(l.step(&CONFIG, voice(false), true, t0), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), true, ms(t0, 1000)), Decision::None);
-        assert_eq!(l.step(&CONFIG, zeros(), true, ms(t0, 1200)), Decision::Send);
+        assert_eq!(l.step(&c, voice(false), true, t0), Decision::None);
+        assert_eq!(l.step(&c, voice(false), true, ms(t0, 3000)), Decision::Send);
     }
 }

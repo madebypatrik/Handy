@@ -572,10 +572,25 @@ pub struct AppSettings {
     /// `overlay_position` (position `none` → style `None`).
     #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
-    /// Hands-free: listen all the time, record when speech starts and send
-    /// when the microphone's mute button is pressed.
+    /// Hands-free: listen all the time, record when speech starts or the
+    /// microphone is unmuted, and send when it is muted.
     #[serde(default)]
     pub handsfree_enabled: bool,
+    /// Send after `handsfree_silence_secs` without speech.
+    #[serde(default = "default_handsfree_silence_enabled")]
+    pub handsfree_silence_enabled: bool,
+    #[serde(default = "default_handsfree_silence_secs")]
+    pub handsfree_silence_secs: u32,
+}
+
+pub const HANDSFREE_SILENCE_SECS: std::ops::RangeInclusive<u32> = 3..=30;
+
+fn default_handsfree_silence_enabled() -> bool {
+    false
+}
+
+fn default_handsfree_silence_secs() -> u32 {
+    3
 }
 
 fn default_model() -> String {
@@ -1081,6 +1096,8 @@ pub fn get_default_settings() -> AppSettings {
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
         handsfree_enabled: false,
+        handsfree_silence_enabled: default_handsfree_silence_enabled(),
+        handsfree_silence_secs: default_handsfree_silence_secs(),
     }
 }
 

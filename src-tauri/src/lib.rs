@@ -713,6 +713,8 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_language_detection_window_setting,
             shortcut::change_paste_delay_ms_setting,
             shortcut::change_handsfree_enabled_setting,
+            shortcut::change_handsfree_silence_enabled_setting,
+            shortcut::change_handsfree_silence_secs_setting,
             shortcut::change_paste_delay_after_ms_setting,
             shortcut::change_reliable_paste_setting,
             shortcut::change_paste_method_setting,

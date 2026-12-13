@@ -906,6 +906,14 @@
       "enabled": {
         "label": "Handsfree-diktering",
         "description": "Lyssna hela tiden: när du pratar eller avmutar mikrofonen börjar en inspelning, och mikrofonens mute-knapp skickar den. Fungerar med mikrofoner som skickar tystnad när de är mutade."
+      },
+      "silence": {
+        "label": "Skicka efter tystnad",
+        "description": "Skicka också när du har varit tyst så här länge, för mikrofoner utan mute-knapp."
+      },
+      "silenceSecs": {
+        "title": "Tystnad innan skick",
+        "description": "Hur länge Handy väntar innan texten skickas, 3 till 30 sekunder."
       }
     }
   },
