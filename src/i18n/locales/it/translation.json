@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Mani libere",
+      "enabled": {
+        "label": "Dettatura a mani libere",
+        "description": "Parlare o riattivare il microfono avvia una registrazione, e disattivarlo la invia."
+      },
+      "silence": {
+        "label": "Invia dopo il silenzio",
+        "description": "Invia anche dopo un periodo di silenzio."
+      },
+      "silenceSecs": {
+        "title": "Silenzio prima dell'invio",
+        "description": "Quanto attendere prima dell'invio."
+      }
+    },
     "models": {
       "title": "Modelli",
       "changeLanguages": "Cambia lingue",
@@ -899,21 +914,6 @@
           "description": "Inferenza ad alte prestazioni del modello di riconoscimento vocale automatico Whisper di OpenAI",
           "details": "Handy usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Hands-Free",
-      "enabled": {
-        "label": "Hands-Free Dictation",
-        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
-      },
-      "silence": {
-        "label": "Send After Silence",
-        "description": "Also send when you have been quiet this long, for microphones without a mute button."
-      },
-      "silenceSecs": {
-        "title": "Silence Before Sending",
-        "description": "How long to wait before sending, from 3 to 30 seconds."
       }
     }
   },

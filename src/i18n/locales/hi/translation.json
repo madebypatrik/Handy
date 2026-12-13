@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "हैंड्स-फ़्री",
+      "enabled": {
+        "label": "हैंड्स-फ़्री डिक्टेशन",
+        "description": "बोलने या माइक्रोफ़ोन अनम्यूट करने से रिकॉर्डिंग शुरू होती है, और म्यूट करने से वह भेजी जाती है।"
+      },
+      "silence": {
+        "label": "चुप्पी के बाद भेजें",
+        "description": "कुछ देर की चुप्पी के बाद भी भेजें।"
+      },
+      "silenceSecs": {
+        "title": "भेजने से पहले चुप्पी",
+        "description": "भेजने से पहले कितनी देर रुकना है।"
+      }
+    },
     "models": {
       "title": "मॉडल",
       "changeLanguages": "भाषाएं बदलें",
@@ -899,21 +914,6 @@
           "description": "डिवाइस पर ही मशीन लर्निंग इन्फ़रेंस के लिए हाई-परफ़ॉर्मेंस टेंसर लाइब्रेरी",
           "details": "Handy का लोकल स्पीच-टू-टेक्स्ट transcribe.cpp और ggml पर आधारित है. Georgi Gerganov और योगदान देने वालों के शानदार काम के लिए धन्यवाद."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Hands-Free",
-      "enabled": {
-        "label": "Hands-Free Dictation",
-        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
-      },
-      "silence": {
-        "label": "Send After Silence",
-        "description": "Also send when you have been quiet this long, for microphones without a mute button."
-      },
-      "silenceSecs": {
-        "title": "Silence Before Sending",
-        "description": "How long to wait before sending, from 3 to 30 seconds."
       }
     }
   },

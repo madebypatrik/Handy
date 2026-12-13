@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Hands-free",
+      "enabled": {
+        "label": "Diktování hands-free",
+        "description": "Mluvení nebo zapnutí mikrofonu spustí nahrávání a jeho ztlumení ho odešle."
+      },
+      "silence": {
+        "label": "Odeslat po tichu",
+        "description": "Odeslat také po chvíli ticha."
+      },
+      "silenceSecs": {
+        "title": "Ticho před odesláním",
+        "description": "Jak dlouho čekat před odesláním."
+      }
+    },
     "models": {
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",
@@ -899,21 +914,6 @@
           "description": "Vysoce výkonné inferenční zpracování modelu automatického rozpoznávání řeči Whisper od OpenAI",
           "details": "Handy používá ggml pro rychlé lokální zpracování řeči na text. Díky skvělé práci Georgiho Gerganova a přispěvatelů."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Hands-Free",
-      "enabled": {
-        "label": "Hands-Free Dictation",
-        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
-      },
-      "silence": {
-        "label": "Send After Silence",
-        "description": "Also send when you have been quiet this long, for microphones without a mute button."
-      },
-      "silenceSecs": {
-        "title": "Silence Before Sending",
-        "description": "How long to wait before sending, from 3 to 30 seconds."
       }
     }
   },

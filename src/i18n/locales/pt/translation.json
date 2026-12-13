@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Mãos livres",
+      "enabled": {
+        "label": "Ditado mãos livres",
+        "description": "Falar ou reativar o microfone inicia uma gravação, e silenciá-lo envia-a."
+      },
+      "silence": {
+        "label": "Enviar após silêncio",
+        "description": "Enviar também após um período de silêncio."
+      },
+      "silenceSecs": {
+        "title": "Silêncio antes de enviar",
+        "description": "Quanto tempo esperar antes de enviar."
+      }
+    },
     "models": {
       "title": "Modelos",
       "changeLanguages": "Alterar idiomas",
@@ -899,21 +914,6 @@
           "description": "Inferência de alto desempenho do modelo de reconhecimento automático de fala Whisper da OpenAI",
           "details": "O Handy usa ggml para processamento rápido e local de fala para texto. Agradecemos ao incrível trabalho de Georgi Gerganov e colaboradores."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Hands-Free",
-      "enabled": {
-        "label": "Hands-Free Dictation",
-        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
-      },
-      "silence": {
-        "label": "Send After Silence",
-        "description": "Also send when you have been quiet this long, for microphones without a mute button."
-      },
-      "silenceSecs": {
-        "title": "Silence Before Sending",
-        "description": "How long to wait before sending, from 3 to 30 seconds."
       }
     }
   },

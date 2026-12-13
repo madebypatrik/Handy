@@ -74,8 +74,6 @@ pub struct MicActivity {
     /// The chunk was exactly zero, or quieter than any room
     /// ([`MUTED_PEAK`]): a hardware-muted microphone.
     pub muted: bool,
-    /// Loudest sample in the chunk, for diagnostics.
-    pub peak: f32,
     /// The detector (or, with VAD off, a loudness gate) heard speech.
     pub speech: bool,
 }
@@ -85,12 +83,12 @@ pub type ActivityCallback = Arc<dyn Fn(MicActivity) + Send + Sync + 'static>;
 
 /// How much audio a standby sink keeps, so a recording started by speech
 /// still has the words that started it.
-pub const STANDBY_PREROLL_SAMPLES: usize = constants::WHISPER_SAMPLE_RATE as usize * 2;
+const STANDBY_PREROLL_SAMPLES: usize = constants::WHISPER_SAMPLE_RATE as usize * 2;
 
 /// Peak below which a chunk counts as a muted microphone (about -80 dBFS).
 /// Some microphones send faint dither instead of exact zeros when muted,
 /// while even a quiet room stays well above this.
-pub const MUTED_PEAK: f32 = 1.0e-4;
+const MUTED_PEAK: f32 = 1.0e-4;
 
 /// RMS above which a chunk counts as speech when VAD is disabled.
 const LOUDNESS_SPEECH_RMS: f32 = 0.015;
@@ -237,13 +235,9 @@ impl CaptureSink {
 }
 
 impl CaptureSink {
-    fn report(&self, muted: bool, speech: bool, peak: f32) {
+    fn report(&self, muted: bool, speech: bool) {
         if let Some(on_activity) = &self.on_activity {
-            on_activity(MicActivity {
-                muted,
-                peak,
-                speech,
-            });
+            on_activity(MicActivity { muted, speech });
         }
     }
 
@@ -324,7 +318,7 @@ impl Sink for CaptureSink {
         let speech = self.process_frame(chunk.samples, chunk.valid_frames);
         // An empty chunk carries no evidence of a mute press.
         if chunk.valid_frames > 0 {
-            self.report(muted, speech && !muted, peak);
+            self.report(muted, speech && !muted);
         }
     }
 }

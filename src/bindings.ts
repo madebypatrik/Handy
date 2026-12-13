@@ -165,14 +165,6 @@ async changeLanguageDetectionWindowSetting(secs: number) : Promise<Result<null, 
     else return { status: "error", error: e  as any };
 }
 },
-async changePasteDelayMsSetting(ms: number) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_paste_delay_ms_setting", { ms }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changeHandsfreeEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_handsfree_enabled_setting", { enabled }) };
@@ -192,6 +184,14 @@ async changeHandsfreeSilenceEnabledSetting(enabled: boolean) : Promise<Result<nu
 async changeHandsfreeSilenceSecsSetting(secs: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_handsfree_silence_secs_setting", { secs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changePasteDelayMsSetting(ms: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_paste_delay_ms_setting", { ms }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1207,9 +1207,13 @@ overlay_style?: OverlayStyle;
  */
 handsfree_enabled?: boolean; 
 /**
- * Send after `handsfree_silence_secs` without speech.
+ * Hands-free also sends after `handsfree_silence_secs` without speech.
  */
-handsfree_silence_enabled?: boolean; handsfree_silence_secs?: number }
+handsfree_silence_enabled?: boolean; 
+/**
+ * Seconds of silence before hands-free sends; see [`HANDSFREE_SILENCE_SECS`].
+ */
+handsfree_silence_secs?: number }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 

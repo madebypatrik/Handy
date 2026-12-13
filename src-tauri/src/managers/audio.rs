@@ -14,13 +14,16 @@ use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
+/// A hands-free preroll request older than this is stale: whatever start it
+/// asked for never came, so a later recording must not take the audio.
+const PREROLL_REQUEST_WINDOW: Duration = Duration::from_secs(1);
 
 fn set_mute(mute: bool) {
     // Expected behavior:
@@ -615,14 +618,14 @@ pub struct AudioRecordingManager {
     cached_device: Arc<Mutex<Option<(String, String)>>>,
     /// The last recording was all-zero samples, not just audio without speech.
     last_input_silent: Arc<AtomicBool>,
-    /// Reports every chunk to the hands-free listener, if one is installed.
+    /// Reports every chunk to the hands-free listener, once one is installed.
     on_activity: ActivityCallback,
-    activity_listener: Arc<Mutex<Option<mpsc::Sender<MicActivity>>>>,
+    activity_listener: Arc<OnceLock<mpsc::Sender<MicActivity>>>,
     /// A standby sink (hands-free listening) is on the open microphone.
     standby_active: Arc<AtomicBool>,
-    /// The next recording was started by hands-free and keeps the audio the
+    /// When hands-free asked for the next recording to keep the audio the
     /// standby sink heard just before it.
-    standby_preroll_requested: Arc<AtomicBool>,
+    standby_preroll_requested: Arc<Mutex<Option<Instant>>>,
 }
 
 impl AudioRecordingManager {
@@ -644,16 +647,12 @@ impl AudioRecordingManager {
             Arc::new(move |levels| utils::emit_levels(&app_handle, &levels))
         };
         let on_audio: AudioFrameCallback = Arc::new(move |frame| stream_router.feed(frame));
-        let activity_listener: Arc<Mutex<Option<mpsc::Sender<MicActivity>>>> =
-            Arc::new(Mutex::new(None));
+        let activity_listener: Arc<OnceLock<mpsc::Sender<MicActivity>>> = Arc::new(OnceLock::new());
         let on_activity: ActivityCallback = {
             let listener = Arc::clone(&activity_listener);
             Arc::new(move |activity| {
-                // Runs on the recorder's delivery thread: never panic here.
-                if let Ok(guard) = listener.lock() {
-                    if let Some(tx) = guard.as_ref() {
-                        let _ = tx.send(activity);
-                    }
+                if let Some(tx) = listener.get() {
+                    let _ = tx.send(activity);
                 }
             })
         };
@@ -681,7 +680,7 @@ impl AudioRecordingManager {
             on_activity,
             activity_listener,
             standby_active: Arc::new(AtomicBool::new(false)),
-            standby_preroll_requested: Arc::new(AtomicBool::new(false)),
+            standby_preroll_requested: Arc::new(Mutex::new(None)),
         };
 
         // Always-on?  Open immediately.
@@ -1125,25 +1124,31 @@ impl AudioRecordingManager {
     /* ---------- hands-free standby ------------------------------------------ */
 
     /// Sends every microphone chunk's activity to `listener` (hands-free).
-    pub fn set_activity_listener(&self, listener: Option<mpsc::Sender<MicActivity>>) {
-        *self.activity_listener.lock().unwrap() = listener;
+    pub fn set_activity_listener(&self, listener: mpsc::Sender<MicActivity>) {
+        if self.activity_listener.set(listener).is_err() {
+            warn!("Hands-free activity listener already installed");
+        }
     }
 
-    /// The next recording keeps what the standby sink heard before it: the
-    /// words that made hands-free start it.
+    /// A recording that starts right after this keeps what the standby sink
+    /// heard before it: the words that made hands-free start it.
     pub fn request_standby_preroll(&self) {
-        self.standby_preroll_requested
-            .store(true, Ordering::Release);
-    }
-
-    /// A hands-free start that never became a recording keeps no preroll.
-    pub fn clear_standby_preroll(&self) {
-        self.standby_preroll_requested
-            .store(false, Ordering::Release);
+        *self.standby_preroll_requested.lock().unwrap() = Some(Instant::now());
     }
 
     pub fn is_standby_active(&self) -> bool {
         self.standby_active.load(Ordering::Acquire)
+    }
+
+    /// Standby is on a microphone that has failed (unplugged, stalled).
+    pub fn is_standby_failed(&self) -> bool {
+        self.is_standby_active()
+            && self
+                .recorder
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(OpenMicrophone::needs_reopen)
     }
 
     /// Stops a standby sink on `microphone`, returning the audio it kept and
@@ -1322,7 +1327,8 @@ impl AudioRecordingManager {
                 Some(microphone) => self.collect_standby(microphone),
                 None => Vec::new(),
             };
-            let preroll = if self.standby_preroll_requested.swap(false, Ordering::AcqRel) {
+            let requested = self.standby_preroll_requested.lock().unwrap().take();
+            let preroll = if requested.is_some_and(|at| at.elapsed() < PREROLL_REQUEST_WINDOW) {
                 standby_audio
             } else {
                 Vec::new()

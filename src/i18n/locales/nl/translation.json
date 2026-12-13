@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Handsfree",
+      "enabled": {
+        "label": "Handsfree dicteren",
+        "description": "Spreken of je microfoon aanzetten start een opname, en dempen verstuurt hem."
+      },
+      "silence": {
+        "label": "Versturen na stilte",
+        "description": "Ook versturen na een poos stilte."
+      },
+      "silenceSecs": {
+        "title": "Stilte voor versturen",
+        "description": "Hoe lang er gewacht wordt voor het versturen."
+      }
+    },
     "models": {
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",
@@ -899,21 +914,6 @@
           "description": "Krachtige tensorbibliotheek voor lokale AI-verwerking",
           "details": "Handy's lokale spraak-naar-tekst is gebouwd op transcribe.cpp en ggml. Met dank aan het geweldige werk van Georgi Gerganov en alle bijdragers."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Hands-Free",
-      "enabled": {
-        "label": "Hands-Free Dictation",
-        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
-      },
-      "silence": {
-        "label": "Send After Silence",
-        "description": "Also send when you have been quiet this long, for microphones without a mute button."
-      },
-      "silenceSecs": {
-        "title": "Silence Before Sending",
-        "description": "How long to wait before sending, from 3 to 30 seconds."
       }
     }
   },

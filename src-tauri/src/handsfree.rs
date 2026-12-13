@@ -3,15 +3,15 @@
 //! microphone's own mute button or, optionally, goes quiet.
 //!
 //! A hardware-muted microphone delivers exact zeros or faint dither far below
-//! any room's noise, which is how a mute press is seen (see `MUTED_PEAK`). The
-//! listener drives the same toggle as the `--toggle-transcription` flag, so
-//! recording, transcription and paste are unchanged.
+//! any room's noise, which is how a mute press is seen. The listener asks the
+//! transcription coordinator to start or send, so recording, transcription
+//! and paste are unchanged.
 
 use crate::audio_toolkit::audio::MicActivity;
 use crate::managers::audio::AudioRecordingManager;
 use crate::settings::{get_settings, AppSettings};
-use crate::signal_handle::send_transcription_input;
-use log::{debug, info, trace, warn};
+use crate::transcription_coordinator::{HandsfreeRequest, TranscriptionCoordinator};
+use log::{debug, info, warn};
 use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -19,20 +19,16 @@ use tauri::{AppHandle, Manager};
 
 const TICK: Duration = Duration::from_millis(100);
 const SETTINGS_REFRESH: Duration = Duration::from_millis(500);
-/// Zero audio this long counts as the microphone being muted.
+/// Muted audio this long counts as the microphone being muted.
 const MUTE_AFTER: Duration = Duration::from_millis(100);
 /// Quiet time after a send, so the feedback sound or the tail of the last
 /// sentence doesn't start a new recording.
 const AFTER_SEND_COOLDOWN: Duration = Duration::from_millis(1500);
-/// How long a requested start may take (the previous take may still be
-/// transcribing).
-const START_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a requested start may take before hands-free stops waiting.
+const START_TIMEOUT: Duration = Duration::from_secs(2);
 const STANDBY_RETRY: Duration = Duration::from_secs(5);
 /// A recording this young ignores a mute press.
 const MIN_RECORDING: Duration = Duration::from_millis(400);
-
-const BINDING: &str = "transcribe";
-const SOURCE: &str = "handsfree";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Config {
@@ -42,12 +38,9 @@ struct Config {
 
 impl Config {
     fn from_settings(settings: &AppSettings) -> Self {
-        let (min, max) = crate::settings::HANDSFREE_SILENCE_SECS.into_inner();
         Self {
             enabled: settings.handsfree_enabled,
-            silence: settings.handsfree_silence_enabled.then(|| {
-                Duration::from_secs(settings.handsfree_silence_secs.clamp(min, max) as u64)
-            }),
+            silence: settings.handsfree_silence(),
         }
     }
 }
@@ -56,15 +49,14 @@ impl Config {
 #[derive(Default, Debug, PartialEq, Eq)]
 struct MuteEdges {
     muted: bool,
-    /// How long the microphone had been muted.
-    unmuted: Option<Duration>,
+    unmuted: bool,
 }
 
 /// Turns muted chunks into mute and unmute presses.
-#[derive(Default)]
 ///
 /// A mute counts only after the microphone has delivered real sound, so the
 /// silent first chunks of a freshly opened stream are not a mute press.
+#[derive(Default)]
 struct MuteTracker {
     zero_since: Option<Instant>,
     muted_since: Option<Instant>,
@@ -86,9 +78,7 @@ impl MuteTracker {
         } else {
             self.heard_sound = true;
             self.zero_since = None;
-            if let Some(since) = self.muted_since.take() {
-                edges.unmuted = Some(now.duration_since(since));
-            }
+            edges.unmuted = self.muted_since.take().is_some();
         }
         edges
     }
@@ -170,7 +160,7 @@ impl Listener {
                 if self.cooling_down(now) {
                     return Decision::None;
                 }
-                if (speech && !self.mute.is_muted()) || edges.unmuted.is_some() {
+                if (speech && !self.mute.is_muted()) || edges.unmuted {
                     self.phase = Phase::Starting { at: now };
                     return Decision::Start;
                 }
@@ -226,49 +216,6 @@ impl Listener {
     }
 }
 
-/// Logs the microphone's level once a second (trace), so the mute
-/// threshold can be checked against a real microphone.
-struct LevelLog {
-    since: Instant,
-    min_peak: f32,
-    max_peak: f32,
-    muted: usize,
-    chunks: usize,
-}
-
-impl LevelLog {
-    fn new() -> Self {
-        Self {
-            since: Instant::now(),
-            min_peak: f32::MAX,
-            max_peak: 0.0,
-            muted: 0,
-            chunks: 0,
-        }
-    }
-
-    fn feed(&mut self, activity: MicActivity, now: Instant) {
-        self.min_peak = self.min_peak.min(activity.peak);
-        self.max_peak = self.max_peak.max(activity.peak);
-        self.chunks += 1;
-        if activity.muted {
-            self.muted += 1;
-        }
-        if now.duration_since(self.since) >= Duration::from_secs(1) {
-            let db = |v: f32| 20.0 * v.max(1.0e-9).log10();
-            trace!(
-                "Hands-free level: peak {:.1}..{:.1} dBFS, muted {}/{} chunks",
-                db(self.min_peak),
-                db(self.max_peak),
-                self.muted,
-                self.chunks
-            );
-            *self = Self::new();
-            self.since = now;
-        }
-    }
-}
-
 /// Starts the hands-free listener thread. It idles until the setting is on.
 pub fn start(app: &AppHandle) {
     let Some(rm) = app.try_state::<Arc<AudioRecordingManager>>() else {
@@ -277,7 +224,7 @@ pub fn start(app: &AppHandle) {
     };
     let rm = Arc::clone(rm.inner());
     let (tx, rx) = mpsc::channel::<MicActivity>();
-    rm.set_activity_listener(Some(tx));
+    rm.set_activity_listener(tx);
     let app = app.clone();
 
     thread::spawn(move || {
@@ -285,7 +232,6 @@ pub fn start(app: &AppHandle) {
         let mut config_read = Instant::now();
         let mut listener = Listener::new();
         let mut standby_tried: Option<Instant> = None;
-        let mut levels = LevelLog::new();
 
         loop {
             let activity = match rx.recv_timeout(TICK) {
@@ -312,28 +258,30 @@ pub fn start(app: &AppHandle) {
                 continue;
             }
 
-            if let Some(a) = activity {
-                levels.feed(a, now);
-            }
-
             let recording = rm.is_recording();
-            let was_starting = matches!(listener.phase, Phase::Starting { .. });
-            match listener.step(&config, activity, recording, now) {
+            let request = match listener.step(&config, activity, recording, now) {
                 Decision::Start => {
-                    info!("Hands-free: speech heard, starting a recording");
+                    info!("Hands-free: starting a recording");
                     rm.request_standby_preroll();
-                    send_transcription_input(&app, BINDING, SOURCE);
+                    Some(HandsfreeRequest::Start)
                 }
                 Decision::Send => {
                     info!("Hands-free: sending the recording");
-                    send_transcription_input(&app, BINDING, SOURCE);
+                    Some(HandsfreeRequest::Send)
                 }
-                Decision::None => {}
+                Decision::None => None,
+            };
+            if let Some(request) = request {
+                if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
+                    coordinator.send_handsfree(request);
+                }
             }
 
-            if was_starting && listener.phase == Phase::Idle {
-                warn!("Hands-free: the recording did not start");
-                rm.clear_standby_preroll();
+            // A microphone that failed under standby is closed, then reopened
+            // below like any other.
+            if rm.is_standby_failed() {
+                warn!("Hands-free listening stopped: the microphone failed");
+                rm.stop_standby();
             }
 
             // Keep listening between recordings.
@@ -367,7 +315,6 @@ mod tests {
     fn voice(speech: bool) -> Option<MicActivity> {
         Some(MicActivity {
             muted: false,
-            peak: 0.1,
             speech,
         })
     }
@@ -375,7 +322,6 @@ mod tests {
     fn zeros() -> Option<MicActivity> {
         Some(MicActivity {
             muted: true,
-            peak: 0.0,
             speech: false,
         })
     }

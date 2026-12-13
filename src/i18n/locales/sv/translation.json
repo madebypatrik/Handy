@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Handsfree",
+      "enabled": {
+        "label": "Handsfree-diktering",
+        "description": "När du pratar eller avmutar mikrofonen börjar en inspelning, och när du mutar skickas den."
+      },
+      "silence": {
+        "label": "Skicka efter tystnad",
+        "description": "Skicka också efter en stunds tystnad."
+      },
+      "silenceSecs": {
+        "title": "Tystnad före skick",
+        "description": "Hur länge Handy väntar innan den skickar."
+      }
+    },
     "models": {
       "title": "Modeller",
       "changeLanguages": "Ändra språk",
@@ -899,21 +914,6 @@
           "description": "Högpresterande inferens av OpenAI:s Whisper-modell för automatisk taligenkänning",
           "details": "Handy använder ggml för snabb, lokal tal-till-text-behandling. Tack till det fantastiska arbete som utförts av Georgi Gerganov med medarbetare."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Handsfree",
-      "enabled": {
-        "label": "Handsfree-diktering",
-        "description": "Lyssna hela tiden: när du pratar eller avmutar mikrofonen börjar en inspelning, och mikrofonens mute-knapp skickar den. Fungerar med mikrofoner som skickar tystnad när de är mutade."
-      },
-      "silence": {
-        "label": "Skicka efter tystnad",
-        "description": "Skicka också när du har varit tyst så här länge, för mikrofoner utan mute-knapp."
-      },
-      "silenceSecs": {
-        "title": "Tystnad innan skick",
-        "description": "Hur länge Handy väntar innan texten skickas, 3 till 30 sekunder."
       }
     }
   },

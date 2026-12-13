@@ -204,9 +204,20 @@ enum Effect {
     },
 }
 
+/// What hands-free dictation asks for. Unlike a toggle, each request acts
+/// only when it still makes sense, so it can't collide with a key press.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandsfreeRequest {
+    /// Start a recording, if nothing is recording or transcribing.
+    Start,
+    /// End the current recording and transcribe it, if one is running.
+    Send,
+}
+
 /// Commands processed sequentially by the coordinator thread.
 enum Command {
     Input(InputEvent),
+    Handsfree(HandsfreeRequest),
     Cancel { recording_was_active: bool },
     ProcessingFinished,
 }
@@ -557,6 +568,22 @@ impl CoordinatorState {
         }
     }
 
+    fn on_handsfree(&mut self, request: HandsfreeRequest, now: Instant) -> Option<Effect> {
+        match (request, &self.stage) {
+            (HandsfreeRequest::Start, Stage::Idle) if self.pending_press.is_none() => {
+                Some(self.begin_recording("transcribe".into(), "handsfree".into(), now, true))
+            }
+            (HandsfreeRequest::Send, Stage::Recording(id)) => {
+                let binding_id = id.clone();
+                Some(self.begin_processing(binding_id, "handsfree".into()))
+            }
+            _ => {
+                debug!("Ignoring hands-free {request:?}: {:?}", self.stage);
+                None
+            }
+        }
+    }
+
     fn begin_processing(&mut self, binding_id: String, hotkey_string: String) -> Effect {
         self.stage = Stage::Processing;
         self.hold = None;
@@ -620,6 +647,11 @@ impl TranscriptionCoordinator {
                             // tap into a hold (#2089).
                             let now = input.received_at;
                             if let Some(effect) = state.on_input(input, now) {
+                                run_effect(&app, &mut state, effect);
+                            }
+                        }
+                        Command::Handsfree(request) => {
+                            if let Some(effect) = state.on_handsfree(request, Instant::now()) {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
@@ -709,6 +741,13 @@ impl TranscriptionCoordinator {
             }))
             .is_err()
         {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// Start or send a hands-free recording.
+    pub fn send_handsfree(&self, request: HandsfreeRequest) {
+        if self.tx.send(Command::Handsfree(request)).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }
@@ -1733,5 +1772,27 @@ mod tests {
             "held 400ms since the real key-down: must stop, not lock"
         );
         assert_eq!(state.stage, Stage::Processing);
+    }
+
+    #[test]
+    fn handsfree_starts_only_when_idle_and_sends_only_a_recording() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+
+        assert!(state.on_handsfree(HandsfreeRequest::Send, now).is_none());
+        assert!(matches!(
+            state.on_handsfree(HandsfreeRequest::Start, now),
+            Some(Effect::Start { .. })
+        ));
+        // A second start while recording does not stop it, as a toggle would.
+        assert!(state.on_handsfree(HandsfreeRequest::Start, now).is_none());
+        assert!(matches!(
+            state.on_handsfree(HandsfreeRequest::Send, now),
+            Some(Effect::Stop { .. })
+        ));
+        // Nothing is remembered while transcribing.
+        assert!(state.on_handsfree(HandsfreeRequest::Start, now).is_none());
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
     }
 }

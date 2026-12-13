@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Håndfri",
+      "enabled": {
+        "label": "Håndfri diktering",
+        "description": "Når du taler eller slår mikrofonen til, starter en optagelse, og når du slår lyden fra, sendes den."
+      },
+      "silence": {
+        "label": "Send efter stilhed",
+        "description": "Send også efter et stykke tid med stilhed."
+      },
+      "silenceSecs": {
+        "title": "Stilhed før afsendelse",
+        "description": "Hvor længe der ventes før afsendelse."
+      }
+    },
     "models": {
       "title": "Modeller",
       "changeLanguages": "Skift sprog",
@@ -899,21 +914,6 @@
           "description": "Højtydende tensor-bibliotek til maskinlæringsinferens på enheden",
           "details": "Handys lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
         }
-      }
-    },
-    "handsfree": {
-      "title": "Hands-Free",
-      "enabled": {
-        "label": "Hands-Free Dictation",
-        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
-      },
-      "silence": {
-        "label": "Send After Silence",
-        "description": "Also send when you have been quiet this long, for microphones without a mute button."
-      },
-      "silenceSecs": {
-        "title": "Silence Before Sending",
-        "description": "How long to wait before sending, from 3 to 30 seconds."
       }
     }
   },
