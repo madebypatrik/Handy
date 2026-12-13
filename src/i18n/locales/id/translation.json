@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Bebas genggam",
+      "enabled": {
+        "label": "Dikte bebas genggam",
+        "description": "Berbicara atau menyalakan mikrofon memulai rekaman, dan membisukannya akan mengirimnya."
+      },
+      "silence": {
+        "label": "Kirim setelah hening",
+        "description": "Kirim juga setelah beberapa saat hening."
+      },
+      "silenceSecs": {
+        "title": "Hening sebelum mengirim",
+        "description": "Berapa lama menunggu sebelum mengirim."
+      }
+    },
     "models": {
       "title": "Model",
       "changeLanguages": "Ubah bahasa",

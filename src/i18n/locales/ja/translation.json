@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "ハンズフリー",
+      "enabled": {
+        "label": "ハンズフリー音声入力",
+        "description": "話すかマイクのミュートを解除すると録音が始まり、ミュートすると送信されます。"
+      },
+      "silence": {
+        "label": "無音後に送信",
+        "description": "しばらく無音が続いたときにも送信します。"
+      },
+      "silenceSecs": {
+        "title": "送信までの無音時間",
+        "description": "送信するまでの待ち時間。"
+      }
+    },
     "models": {
       "title": "モデル",
       "changeLanguages": "言語を変更",

@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "免提",
+      "enabled": {
+        "label": "免提听写",
+        "description": "说话或取消麦克风静音会开始录音，静音则发送。"
+      },
+      "silence": {
+        "label": "静音后发送",
+        "description": "静音一段时间后也会发送。"
+      },
+      "silenceSecs": {
+        "title": "发送前的静音时长",
+        "description": "发送前等待多长时间。"
+      }
+    },
     "models": {
       "title": "模型",
       "changeLanguages": "更改语言",

@@ -217,6 +217,12 @@ const settingUpdaters: {
     commands.changeLanguageDetectionSetting(value as LanguageDetectionMode),
   language_detection_window_secs: (value) =>
     commands.changeLanguageDetectionWindowSetting(value as number),
+  handsfree_enabled: (value) =>
+    commands.changeHandsfreeEnabledSetting(value as boolean),
+  handsfree_silence_enabled: (value) =>
+    commands.changeHandsfreeSilenceEnabledSetting(value as boolean),
+  handsfree_silence_secs: (value) =>
+    commands.changeHandsfreeSilenceSecsSetting(value as number),
 };
 
 export const useSettingsStore = create<SettingsStore>()(

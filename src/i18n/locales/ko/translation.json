@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "핸즈프리",
+      "enabled": {
+        "label": "핸즈프리 받아쓰기",
+        "description": "말하거나 마이크 음소거를 해제하면 녹음이 시작되고, 음소거하면 전송됩니다."
+      },
+      "silence": {
+        "label": "무음 후 전송",
+        "description": "잠시 무음이 이어지면 전송합니다."
+      },
+      "silenceSecs": {
+        "title": "전송 전 무음 시간",
+        "description": "전송하기 전에 기다리는 시간입니다."
+      }
+    },
     "models": {
       "title": "모델",
       "changeLanguages": "언어 변경",

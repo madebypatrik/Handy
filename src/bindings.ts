@@ -165,6 +165,30 @@ async changeLanguageDetectionWindowSetting(secs: number) : Promise<Result<null, 
     else return { status: "error", error: e  as any };
 }
 },
+async changeHandsfreeEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_handsfree_enabled_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeHandsfreeSilenceEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_handsfree_silence_enabled_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeHandsfreeSilenceSecsSetting(secs: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_handsfree_silence_secs_setting", { secs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changePasteDelayMsSetting(ms: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_paste_delay_ms_setting", { ms }) };
@@ -1176,7 +1200,20 @@ language_detection_window_secs?: number;
  * not gated on this — that follows model capability. Migrated from the old
  * `overlay_position` (position `none` → style `None`).
  */
-overlay_style?: OverlayStyle }
+overlay_style?: OverlayStyle; 
+/**
+ * Hands-free: listen all the time, record when speech starts or the
+ * microphone is unmuted, and send when it is muted.
+ */
+handsfree_enabled?: boolean; 
+/**
+ * Hands-free also sends after `handsfree_silence_secs` without speech.
+ */
+handsfree_silence_enabled?: boolean; 
+/**
+ * Seconds of silence before hands-free sends; see [`HANDSFREE_SILENCE_SECS`].
+ */
+handsfree_silence_secs?: number }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 

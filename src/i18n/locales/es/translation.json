@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Manos libres",
+      "enabled": {
+        "label": "Dictado manos libres",
+        "description": "Hablar o activar el micrófono inicia una grabación, y silenciarlo la envía."
+      },
+      "silence": {
+        "label": "Enviar tras silencio",
+        "description": "Enviar también tras un rato de silencio."
+      },
+      "silenceSecs": {
+        "title": "Silencio antes de enviar",
+        "description": "Cuánto esperar antes de enviar."
+      }
+    },
     "models": {
       "title": "Modelos",
       "changeLanguages": "Cambiar idiomas",

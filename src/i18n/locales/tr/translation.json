@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Eller serbest",
+      "enabled": {
+        "label": "Eller serbest dikte",
+        "description": "Konuşmak veya mikrofonun sesini açmak kaydı başlatır, sesini kapatmak kaydı gönderir."
+      },
+      "silence": {
+        "label": "Sessizlikten sonra gönder",
+        "description": "Bir süre sessizlikten sonra da gönder."
+      },
+      "silenceSecs": {
+        "title": "Göndermeden önce sessizlik",
+        "description": "Göndermeden önce ne kadar bekleneceği."
+      }
+    },
     "models": {
       "title": "Modeller",
       "changeLanguages": "Dilleri değiştir",

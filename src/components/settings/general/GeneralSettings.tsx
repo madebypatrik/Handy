@@ -14,11 +14,14 @@ import { MuteWhileRecording } from "../MuteWhileRecording";
 import { ModelSettingsCard } from "./ModelSettingsCard";
 import { PreferredLanguages } from "../PreferredLanguages";
 import { ChineseScriptSetting } from "../ChineseScript";
+import { HandsfreeDictation } from "../HandsfreeDictation";
+import { HandsfreeSilence } from "../HandsfreeSilence";
 import { isChinese } from "@/lib/utils/languageSuggestions";
 
 export const GeneralSettings: React.FC = () => {
   const { t } = useTranslation();
   const { audioFeedbackEnabled, getSetting } = useSettings();
+  const handsfreeEnabled = getSetting("handsfree_enabled") ?? false;
   const isLinux = type() === "linux";
   // Only for Chinese speakers, or anyone who already picked a script.
   const speaksChinese =
@@ -31,6 +34,14 @@ export const GeneralSettings: React.FC = () => {
         <ShortcutActivationSetting descriptionMode="tooltip" grouped={true} />
         {/* Cancel shortcut remains hidden on Linux because of dynamic shortcut instability. */}
         {!isLinux && <ShortcutInput shortcutId="cancel" grouped={true} />}
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.handsfree.title")}>
+        <HandsfreeDictation descriptionMode="tooltip" grouped={true} />
+        <HandsfreeSilence
+          descriptionMode="tooltip"
+          grouped={true}
+          disabled={!handsfreeEnabled}
+        />
       </SettingsGroup>
       <SettingsGroup title={t("settings.languages.title")}>
         <PreferredLanguages descriptionMode="tooltip" grouped={true} />

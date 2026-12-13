@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Hands-free",
+      "enabled": {
+        "label": "Diktování hands-free",
+        "description": "Mluvení nebo zapnutí mikrofonu spustí nahrávání a jeho ztlumení ho odešle."
+      },
+      "silence": {
+        "label": "Odeslat po tichu",
+        "description": "Odeslat také po chvíli ticha."
+      },
+      "silenceSecs": {
+        "title": "Ticho před odesláním",
+        "description": "Jak dlouho čekat před odesláním."
+      }
+    },
     "models": {
       "title": "Modely",
       "changeLanguages": "Změnit jazyky",

@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Handsfree",
+      "enabled": {
+        "label": "Handsfree-diktering",
+        "description": "När du pratar eller avmutar mikrofonen börjar en inspelning, och när du mutar skickas den."
+      },
+      "silence": {
+        "label": "Skicka efter tystnad",
+        "description": "Skicka också efter en stunds tystnad."
+      },
+      "silenceSecs": {
+        "title": "Tystnad före skick",
+        "description": "Hur länge Handy väntar innan den skickar."
+      }
+    },
     "models": {
       "title": "Modeller",
       "changeLanguages": "Ändra språk",

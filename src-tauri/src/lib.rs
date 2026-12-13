@@ -10,6 +10,7 @@ pub mod cli;
 mod clipboard;
 mod commands;
 pub mod engine_supervisor;
+mod handsfree;
 mod helpers;
 mod input;
 mod language_detection;
@@ -710,6 +711,9 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_extra_recording_buffer_setting,
             shortcut::change_language_detection_setting,
             shortcut::change_language_detection_window_setting,
+            shortcut::change_handsfree_enabled_setting,
+            shortcut::change_handsfree_silence_enabled_setting,
+            shortcut::change_handsfree_silence_secs_setting,
             shortcut::change_paste_delay_ms_setting,
             shortcut::change_paste_delay_after_ms_setting,
             shortcut::change_reliable_paste_setting,
@@ -1105,6 +1109,7 @@ pub fn run(cli_args: CliArgs) {
             app.manage(TranscriptionCoordinator::new(app_handle.clone()));
 
             initialize_core_logic(&app_handle);
+            handsfree::start(&app_handle);
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates

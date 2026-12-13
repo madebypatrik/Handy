@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Handsfree",
+      "enabled": {
+        "label": "Handsfree dicteren",
+        "description": "Spreken of je microfoon aanzetten start een opname, en dempen verstuurt hem."
+      },
+      "silence": {
+        "label": "Versturen na stilte",
+        "description": "Ook versturen na een poos stilte."
+      },
+      "silenceSecs": {
+        "title": "Stilte voor versturen",
+        "description": "Hoe lang er gewacht wordt voor het versturen."
+      }
+    },
     "models": {
       "title": "Modellen",
       "changeLanguages": "Talen wijzigen",

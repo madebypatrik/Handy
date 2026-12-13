@@ -572,6 +572,28 @@ pub struct AppSettings {
     /// `overlay_position` (position `none` → style `None`).
     #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
+    /// Hands-free: listen all the time, record when speech starts or the
+    /// microphone is unmuted, and send when it is muted.
+    #[serde(default = "default_handsfree_enabled")]
+    pub handsfree_enabled: bool,
+    /// Hands-free also sends after `handsfree_silence_secs` without speech.
+    #[serde(default = "default_handsfree_silence_enabled")]
+    pub handsfree_silence_enabled: bool,
+    /// Seconds of silence before hands-free sends; see [`HANDSFREE_SILENCE_SECS`].
+    #[serde(default = "default_handsfree_silence_secs")]
+    pub handsfree_silence_secs: u32,
+}
+
+fn default_handsfree_enabled() -> bool {
+    false
+}
+
+fn default_handsfree_silence_enabled() -> bool {
+    false
+}
+
+fn default_handsfree_silence_secs() -> u32 {
+    3
 }
 
 fn default_model() -> String {
@@ -1076,6 +1098,9 @@ pub fn get_default_settings() -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
+        handsfree_enabled: default_handsfree_enabled(),
+        handsfree_silence_enabled: default_handsfree_silence_enabled(),
+        handsfree_silence_secs: default_handsfree_silence_secs(),
     }
 }
 
@@ -1089,7 +1114,19 @@ impl Default for AppSettings {
 /// scores the first 30 s of what it's given.
 pub const LANGUAGE_DETECTION_WINDOW_SECS: std::ops::RangeInclusive<u32> = 2..=30;
 
+/// Silence before hands-free sends: short enough to wait out, long enough
+/// to stop and think.
+pub const HANDSFREE_SILENCE_SECS: std::ops::RangeInclusive<u32> = 3..=30;
+
 impl AppSettings {
+    /// How long hands-free waits in silence before sending, if it does.
+    pub fn handsfree_silence(&self) -> Option<std::time::Duration> {
+        let (min, max) = HANDSFREE_SILENCE_SECS.into_inner();
+        self.handsfree_silence_enabled.then(|| {
+            std::time::Duration::from_secs(self.handsfree_silence_secs.clamp(min, max).into())
+        })
+    }
+
     /// Samples (16 kHz) of speech the language detector hears.
     pub fn language_detection_window_samples(&self) -> usize {
         let (min, max) = LANGUAGE_DETECTION_WINDOW_SECS.into_inner();

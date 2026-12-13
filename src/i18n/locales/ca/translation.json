@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Mans lliures",
+      "enabled": {
+        "label": "Dictat de mans lliures",
+        "description": "Parlar o activar el micròfon inicia una gravació, i silenciar-lo l'envia."
+      },
+      "silence": {
+        "label": "Envia després del silenci",
+        "description": "Envia també després d'una estona de silenci."
+      },
+      "silenceSecs": {
+        "title": "Silenci abans d'enviar",
+        "description": "Quant de temps esperar abans d'enviar."
+      }
+    },
     "models": {
       "title": "Models",
       "changeLanguages": "Canvia les llengües",

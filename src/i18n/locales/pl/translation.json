@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Bez użycia rąk",
+      "enabled": {
+        "label": "Dyktowanie bez użycia rąk",
+        "description": "Mówienie lub włączenie mikrofonu rozpoczyna nagrywanie, a wyciszenie je wysyła."
+      },
+      "silence": {
+        "label": "Wyślij po ciszy",
+        "description": "Wysyłaj także po chwili ciszy."
+      },
+      "silenceSecs": {
+        "title": "Cisza przed wysłaniem",
+        "description": "Jak długo czekać przed wysłaniem."
+      }
+    },
     "models": {
       "title": "Modele",
       "changeLanguages": "Zmień języki",

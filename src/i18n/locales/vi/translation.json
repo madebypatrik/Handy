@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Rảnh tay",
+      "enabled": {
+        "label": "Đọc chính tả rảnh tay",
+        "description": "Nói hoặc bật lại micro sẽ bắt đầu ghi âm, và tắt tiếng micro sẽ gửi bản ghi."
+      },
+      "silence": {
+        "label": "Gửi sau khi im lặng",
+        "description": "Cũng gửi sau một lúc im lặng."
+      },
+      "silenceSecs": {
+        "title": "Im lặng trước khi gửi",
+        "description": "Thời gian chờ trước khi gửi."
+      }
+    },
     "models": {
       "title": "Mô hình",
       "changeLanguages": "Đổi ngôn ngữ",

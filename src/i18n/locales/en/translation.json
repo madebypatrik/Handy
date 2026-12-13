@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Hands-Free",
+      "enabled": {
+        "label": "Hands-Free Dictation",
+        "description": "Speaking or unmuting your microphone starts a recording, and muting it sends."
+      },
+      "silence": {
+        "label": "Send After Silence",
+        "description": "Also send after a stretch of silence."
+      },
+      "silenceSecs": {
+        "title": "Silence Before Sending",
+        "description": "How long to wait before sending."
+      }
+    },
     "models": {
       "title": "Models",
       "changeLanguages": "Change languages",

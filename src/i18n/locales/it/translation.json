@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Mani libere",
+      "enabled": {
+        "label": "Dettatura a mani libere",
+        "description": "Parlare o riattivare il microfono avvia una registrazione, e disattivarlo la invia."
+      },
+      "silence": {
+        "label": "Invia dopo il silenzio",
+        "description": "Invia anche dopo un periodo di silenzio."
+      },
+      "silenceSecs": {
+        "title": "Silenzio prima dell'invio",
+        "description": "Quanto attendere prima dell'invio."
+      }
+    },
     "models": {
       "title": "Modelli",
       "changeLanguages": "Cambia lingue",

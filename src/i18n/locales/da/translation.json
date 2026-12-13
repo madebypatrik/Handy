@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Håndfri",
+      "enabled": {
+        "label": "Håndfri diktering",
+        "description": "Når du taler eller slår mikrofonen til, starter en optagelse, og når du slår lyden fra, sendes den."
+      },
+      "silence": {
+        "label": "Send efter stilhed",
+        "description": "Send også efter et stykke tid med stilhed."
+      },
+      "silenceSecs": {
+        "title": "Stilhed før afsendelse",
+        "description": "Hvor længe der ventes før afsendelse."
+      }
+    },
     "models": {
       "title": "Modeller",
       "changeLanguages": "Skift sprog",

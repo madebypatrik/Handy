@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Mains libres",
+      "enabled": {
+        "label": "Dictée mains libres",
+        "description": "Parler ou réactiver le micro lance un enregistrement, et le couper l'envoie."
+      },
+      "silence": {
+        "label": "Envoyer après un silence",
+        "description": "Envoyer aussi après un moment de silence."
+      },
+      "silenceSecs": {
+        "title": "Silence avant l'envoi",
+        "description": "Durée d'attente avant l'envoi."
+      }
+    },
     "models": {
       "title": "Modèles",
       "changeLanguages": "Modifier les langues",

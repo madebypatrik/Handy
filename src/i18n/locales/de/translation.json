@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Freihändig",
+      "enabled": {
+        "label": "Freihändiges Diktieren",
+        "description": "Sprechen oder das Aufheben der Stummschaltung des Mikrofons startet eine Aufnahme, Stummschalten sendet sie."
+      },
+      "silence": {
+        "label": "Nach Stille senden",
+        "description": "Auch nach einer Weile Stille senden."
+      },
+      "silenceSecs": {
+        "title": "Stille vor dem Senden",
+        "description": "Wie lange vor dem Senden gewartet wird."
+      }
+    },
     "models": {
       "title": "Modelle",
       "changeLanguages": "Sprachen ändern",

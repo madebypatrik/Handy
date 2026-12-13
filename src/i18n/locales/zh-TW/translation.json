@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "免持",
+      "enabled": {
+        "label": "免持聽寫",
+        "description": "說話或取消麥克風靜音會開始錄音，靜音則送出。"
+      },
+      "silence": {
+        "label": "靜音後送出",
+        "description": "靜音一段時間後也會送出。"
+      },
+      "silenceSecs": {
+        "title": "送出前的靜音時長",
+        "description": "送出前等待多久。"
+      }
+    },
     "models": {
       "title": "模型",
       "changeLanguages": "變更語言",

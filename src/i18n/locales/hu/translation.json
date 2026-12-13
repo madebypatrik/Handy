@@ -391,6 +391,21 @@
         }
       }
     },
+    "handsfree": {
+      "title": "Kihangosítás",
+      "enabled": {
+        "label": "Kéz nélküli diktálás",
+        "description": "Beszéd vagy a mikrofon némításának feloldása elindítja a felvételt, a némítás elküldi."
+      },
+      "silence": {
+        "label": "Küldés csend után",
+        "description": "Küldés egy kis csend után is."
+      },
+      "silenceSecs": {
+        "title": "Csend küldés előtt",
+        "description": "Mennyit várjon küldés előtt."
+      }
+    },
     "models": {
       "title": "Modellek",
       "changeLanguages": "Nyelvek módosítása",
