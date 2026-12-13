@@ -900,6 +900,13 @@
           "details": "Handy usa ggml per il riconoscimento vocale veloce in locale. Grazie a Georgi Gerganov e collaboratori per il fantastico lavoro."
         }
       }
+    },
+    "handsfree": {
+      "title": "Hands-Free",
+      "enabled": {
+        "label": "Hands-Free Dictation",
+        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
+      }
     }
   },
   "footer": {

@@ -67,6 +67,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `commands/` - Tauri command handlers for frontend communication
 - `cli.rs` - CLI argument definitions (clap derive)
 - `shortcut.rs` - Global keyboard shortcut handling
+- `handsfree.rs` - Hands-free dictation: starts on speech or unmute, sends on the microphone's mute button
 - `settings.rs` - Application settings management
 - `notices.rs` - Reports background errors to the user (see [Error notices](#error-notices))
 - `overlay.rs` - Recording overlay window (platform-specific)

@@ -900,6 +900,13 @@
           "details": "Handy-ի տեղային խոսքից տեքստ փոխակերպումը կառուցված է transcribe.cpp-ի և ggml-ի վրա։ Շնորհակալություն Գեորգի Գերգանովին և մշակման մասնակիցներին՝ հրաշալի աշխատանքի համար։"
         }
       }
+    },
+    "handsfree": {
+      "title": "Hands-Free",
+      "enabled": {
+        "label": "Hands-Free Dictation",
+        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
+      }
     }
   },
   "footer": {

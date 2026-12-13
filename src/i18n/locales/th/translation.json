@@ -900,6 +900,13 @@
           "details": "ระบบแปลงเสียงเป็นข้อความบนเครื่องของ Handy พัฒนาขึ้นบน transcribe.cpp และ ggml ขอขอบคุณผลงานอันยอดเยี่ยมจาก Georgi Gerganov และผู้ร่วมพัฒนาทุกคน"
         }
       }
+    },
+    "handsfree": {
+      "title": "Hands-Free",
+      "enabled": {
+        "label": "Hands-Free Dictation",
+        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
+      }
     }
   },
   "footer": {

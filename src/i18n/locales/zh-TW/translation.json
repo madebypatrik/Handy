@@ -900,6 +900,13 @@
           "details": "Handy 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
         }
       }
+    },
+    "handsfree": {
+      "title": "Hands-Free",
+      "enabled": {
+        "label": "Hands-Free Dictation",
+        "description": "Listen all the time: speaking or unmuting your microphone starts a recording, and pressing its mute button sends it. Works with microphones that send silence when muted."
+      }
     }
   },
   "footer": {

@@ -900,6 +900,13 @@
           "details": "Handy använder ggml för snabb, lokal tal-till-text-behandling. Tack till det fantastiska arbete som utförts av Georgi Gerganov med medarbetare."
         }
       }
+    },
+    "handsfree": {
+      "title": "Handsfree",
+      "enabled": {
+        "label": "Handsfree-diktering",
+        "description": "Lyssna hela tiden: när du pratar eller avmutar mikrofonen börjar en inspelning, och mikrofonens mute-knapp skickar den. Fungerar med mikrofoner som skickar tystnad när de är mutade."
+      }
     }
   },
   "footer": {

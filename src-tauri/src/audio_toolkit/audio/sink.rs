@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::sync::{mpsc, Arc};
 
 use handy_recorder::{AudioChunk, Sink};
@@ -67,6 +68,33 @@ pub type LevelCallback = Arc<dyn Fn(Vec<f32>) + Send + Sync + 'static>;
 /// order. Used to feed live streaming transcription as audio arrives.
 pub type AudioFrameCallback = Arc<dyn Fn(&[f32]) + Send + Sync + 'static>;
 
+/// What hands-free listening learns from one microphone chunk.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MicActivity {
+    /// The chunk was exactly zero, or quieter than any room
+    /// ([`MUTED_PEAK`]): a hardware-muted microphone.
+    pub muted: bool,
+    /// Loudest sample in the chunk, for diagnostics.
+    pub peak: f32,
+    /// The detector (or, with VAD off, a loudness gate) heard speech.
+    pub speech: bool,
+}
+
+/// Receives a [`MicActivity`] for every chunk, on the recorder's delivery thread.
+pub type ActivityCallback = Arc<dyn Fn(MicActivity) + Send + Sync + 'static>;
+
+/// How much audio a standby sink keeps, so a recording started by speech
+/// still has the words that started it.
+pub const STANDBY_PREROLL_SAMPLES: usize = constants::WHISPER_SAMPLE_RATE as usize * 2;
+
+/// Peak below which a chunk counts as a muted microphone (about -80 dBFS).
+/// Some microphones send faint dither instead of exact zeros when muted,
+/// while even a quiet room stays well above this.
+pub const MUTED_PEAK: f32 = 1.0e-4;
+
+/// RMS above which a chunk counts as speech when VAD is disabled.
+const LOUDNESS_SPEECH_RMS: f32 = 0.015;
+
 /// What a finished recording hands back.
 pub struct CapturedAudio {
     /// 16 kHz mono samples that passed the VAD policy.
@@ -92,6 +120,13 @@ pub struct CaptureSink {
     ready: Option<mpsc::Sender<()>>,
     samples: Vec<f32>,
     heard_sound: bool,
+    /// Hands-free listener, told about every chunk.
+    on_activity: Option<ActivityCallback>,
+    /// Standby: listen for hands-free, keep only the last few seconds.
+    standby: bool,
+    preroll: VecDeque<f32>,
+    /// Audio a standby sink heard just before this recording, fed in first.
+    pending_preroll: Vec<f32>,
 }
 
 /// Spectrum window at 16 kHz: 32 ms, near the overlay's ~30 Hz refresh.
@@ -128,7 +163,39 @@ impl CaptureSink {
             ready: Some(ready),
             samples: Vec::new(),
             heard_sound: false,
+            on_activity: None,
+            standby: false,
+            preroll: VecDeque::new(),
+            pending_preroll: Vec::new(),
         }
+    }
+
+    /// Reports every chunk's [`MicActivity`] to `on_activity`.
+    pub fn with_activity(mut self, on_activity: ActivityCallback) -> Self {
+        self.on_activity = Some(on_activity);
+        self
+    }
+
+    /// A standby sink: it only listens for hands-free and keeps the last
+    /// [`STANDBY_PREROLL_SAMPLES`] of raw audio; it records nothing.
+    pub fn into_standby(mut self) -> Self {
+        self.standby = true;
+        self
+    }
+
+    /// Audio heard just before this recording started, processed before the
+    /// first live chunk.
+    pub fn with_preroll(mut self, mut preroll: Vec<f32>) -> Self {
+        // Whole detector frames only: drop the oldest partial frame.
+        let partial = preroll.len() % self.vad.frame_samples();
+        preroll.drain(..partial);
+        self.pending_preroll = preroll;
+        self
+    }
+
+    /// The detector and the raw audio a standby sink kept.
+    pub fn finish_standby(self) -> (CaptureVad, Vec<f32>) {
+        (self.vad, self.preroll.into_iter().collect())
     }
 
     /// The detector, from a sink that never recorded (its start failed).
@@ -169,24 +236,25 @@ impl CaptureSink {
     }
 }
 
-impl Sink for CaptureSink {
-    fn process_chunk(&mut self, chunk: AudioChunk<'_>) {
-        if let Some(ready) = self.ready.take() {
-            let _ = ready.send(());
+impl CaptureSink {
+    fn report(&self, muted: bool, speech: bool, peak: f32) {
+        if let Some(on_activity) = &self.on_activity {
+            on_activity(MicActivity {
+                muted,
+                peak,
+                speech,
+            });
         }
-        if !self.heard_sound && !chunk.is_digital_silence() {
-            self.heard_sound = true;
-        }
+    }
 
-        // Mono by construction: the recorder mixes down or picks one channel.
-        let real = &chunk.samples[..chunk.valid_frames];
-        if let Some(levels) = self.visualizer.feed(real) {
-            (self.on_levels)(levels);
-        }
-
+    /// Runs one whole detector frame through the policy; true if it was speech.
+    fn process_frame(&mut self, frame: &[f32], valid: usize) -> bool {
         if self.policy == VadPolicy::Disabled {
-            Self::emit(&mut self.samples, &self.on_audio, real);
-            return;
+            let real = &frame[..valid];
+            if !self.standby {
+                Self::emit(&mut self.samples, &self.on_audio, real);
+            }
+            return rms(real) > LOUDNESS_SPEECH_RMS;
         }
 
         // The detector needs whole frames, so the final chunk goes in with its
@@ -194,11 +262,69 @@ impl Sink for CaptureSink {
         match self
             .vad
             .detector
-            .push_frame(chunk.samples)
-            .unwrap_or(VadFrame::Speech(chunk.samples))
+            .push_frame(frame)
+            .unwrap_or(VadFrame::Speech(frame))
         {
-            VadFrame::Speech(frame) => Self::emit(&mut self.samples, &self.on_audio, frame),
-            VadFrame::Noise => {}
+            VadFrame::Speech(speech) => {
+                if !self.standby {
+                    Self::emit(&mut self.samples, &self.on_audio, speech);
+                }
+                true
+            }
+            VadFrame::Noise => false,
+        }
+    }
+
+    /// Feeds the standby audio through the detector before the first live
+    /// chunk, so the words that woke hands-free are in the recording.
+    fn drain_preroll(&mut self) {
+        if self.pending_preroll.is_empty() {
+            return;
+        }
+        let preroll = std::mem::take(&mut self.pending_preroll);
+        let frame_samples = self.vad.frame_samples();
+        for frame in preroll.chunks_exact(frame_samples) {
+            self.process_frame(frame, frame_samples);
+        }
+    }
+}
+
+fn rms(samples: &[f32]) -> f32 {
+    if samples.is_empty() {
+        return 0.0;
+    }
+    (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt()
+}
+
+impl Sink for CaptureSink {
+    fn process_chunk(&mut self, chunk: AudioChunk<'_>) {
+        if let Some(ready) = self.ready.take() {
+            let _ = ready.send(());
+        }
+        let digital_silence = chunk.is_digital_silence();
+        if !self.heard_sound && !digital_silence {
+            self.heard_sound = true;
+        }
+
+        // Mono by construction: the recorder mixes down or picks one channel.
+        let real = &chunk.samples[..chunk.valid_frames];
+        if self.standby {
+            self.preroll.extend(real.iter().copied());
+            let excess = self.preroll.len().saturating_sub(STANDBY_PREROLL_SAMPLES);
+            self.preroll.drain(..excess);
+        } else {
+            self.drain_preroll();
+            if let Some(levels) = self.visualizer.feed(real) {
+                (self.on_levels)(levels);
+            }
+        }
+
+        let peak = real.iter().fold(0.0f32, |max, s| max.max(s.abs()));
+        let muted = digital_silence || peak < MUTED_PEAK;
+        let speech = self.process_frame(chunk.samples, chunk.valid_frames);
+        // An empty chunk carries no evidence of a mute press.
+        if chunk.valid_frames > 0 {
+            self.report(muted, speech && !muted, peak);
         }
     }
 }

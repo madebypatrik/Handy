@@ -572,6 +572,10 @@ pub struct AppSettings {
     /// `overlay_position` (position `none` → style `None`).
     #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
+    /// Hands-free: listen all the time, record when speech starts and send
+    /// when the microphone's mute button is pressed.
+    #[serde(default)]
+    pub handsfree_enabled: bool,
 }
 
 fn default_model() -> String {
@@ -1076,6 +1080,7 @@ pub fn get_default_settings() -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
+        handsfree_enabled: false,
     }
 }
 
